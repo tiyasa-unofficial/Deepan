@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Valentine's Week, Deepan!</title>
+    
+    <!-- TAILWIND CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GOOGLE FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Dancing+Script:wght@700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- CONFETTI SCRIPT -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        deepRed: '#ff4d6d',
+                        sweetPink: '#ffb7c5',
+                        softPink: '#ffe5ec',
+                        hotPink: '#ff0054',
+                        pureWhite: '#ffffff',
+                    },
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                        fredoka: ['Fredoka', 'sans-serif'],
+                        cursive: ['Dancing Script', 'cursive'],
+                    },
+                    animation: {
+                        'float': 'float 4s ease-in-out infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0) rotate(0deg)' },
+                            '50%': { transform: 'translateY(-20px) rotate(5deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #ffe5ec;
+            color: #ff4d6d;
+            overflow-x: hidden;
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        /* ROSE RAIN BACKGROUND */
+        .rose-bg {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.7;
+            animation: fall linear infinite;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 4px solid #ffb7c5;
+            box-shadow: 0 15px 35px rgba(255, 77, 109, 0.2);
+        }
+
+        /* FLOWER BLOOM */
+        .petal {
+            position: absolute;
+            background: linear-gradient(45deg, #ff4d6d, #ffb7c5);
+            width: 35px;
+            height: 55px;
+            border-radius: 50% 50% 10% 50%;
+            transform-origin: bottom right;
+            opacity: 0;
+            transition: all 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* HEART CATCHER GAME */
+        #game-canvas {
+            background: white;
+            border-radius: 2rem;
+            cursor: crosshair;
+            touch-action: none;
+            border: 4px solid #ffb7c5;
+        }
+
+        /* MATCH BOX GAME STYLES */
+        .memory-card {
+            aspect-ratio: 1/1;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .memory-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .memory-card.flipped .memory-card-inner {
+            transform: rotateY(180deg);
+        }
+        .memory-card-front, .memory-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1rem;
+            border: 2px solid #ffb7c5;
+        }
+        .memory-card-front {
+            background-color: #ff4d6d;
+            color: white;
+        }
+        .memory-card-back {
+            background-color: white;
+            transform: rotateY(180deg);
+        }
+
+        .hidden-date {
+            filter: blur(8px);
+            transition: filter 0.5s;
+        }
+        .hidden-date:hover {
+            filter: blur(0px);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Falling Roses Layer -->
+    <div id="rose-container"></div>
+
+    <div class="relative z-10">
+        <!-- 1. HERO SECTION -->
+        <section class="min-h-screen flex flex-col items-center justify-center text-center px-4">
+            <div class="flex gap-4 mb-6">
+                <div class="animate-float text-8xl">🧸</div>
+                <div class="animate-float text-9xl delay-100">🌹</div>
+                <div class="animate-float text-8xl delay-200">🧸</div>
+            </div>
+            <h1 class="text-5xl md:text-8xl font-fredoka font-bold text-deepRed mb-4 drop-shadow-md tracking-tight leading-tight">
+                ✧ HAPPY VALENTINE'S ✧<br><span class="text-hotPink">WEEK, DEEPAN</span>
+            </h1>
+            <p class="text-2xl md:text-3xl text-deepRed font-cursive mb-12 bg-white/60 px-8 py-3 rounded-full inline-block border-2 border-sweetPink shadow-sm">
+                To my favorite human in the whole world!
+            </p>
+            
+            <div class="bg-white border-4 border-sweetPink px-10 py-5 rounded-full shadow-xl">
+                <p id="countdown" class="text-xl font-bold text-deepRed font-fredoka italic">Counting down to our 2026 Valentine...</p>
+            </div>
+        </section>
+
+        <!-- 2. FLOWER BLOOM ANIMATION -->
+        <section class="py-20 px-4">
+            <div class="max-w-xl mx-auto glass-card p-12 rounded-[4rem] text-center border-white/50">
+                <h2 class="text-3xl font-fredoka text-deepRed mb-8">Tap the heart to bloom...</h2>
+                <div class="relative w-48 h-48 mx-auto cursor-pointer flex items-center justify-center" onclick="bloomFlower()">
+                    <span class="text-8xl relative z-20 transition-transform active:scale-90 animate-pulse-slow">❤️</span>
+                    <div id="bloom-box" class="absolute inset-0 z-10"></div>
+                </div>
+                <div class="mt-12 bg-pink-50 rounded-2xl p-4 border border-sweetPink">
+                    <p class="text-hotPink font-bold italic text-sm mb-1 uppercase tracking-widest">A Secret Memory</p>
+                    <p class="text-deepRed text-xl font-cursive font-bold">The day the magic began...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. LIMITED HEART CATCHER GAME -->
+        <section class="py-20 px-4">
+            <div class="max-w-2xl mx-auto glass-card p-8 rounded-[3rem] text-center">
+                <h2 class="text-4xl font-cursive text-deepRed mb-2">Love Catcher Challenge 🏹</h2>
+                <p class="text-hotPink font-bold mb-6 italic">Reach 100 points to unlock a surprise!</p>
+                <div class="relative inline-block rounded-[2rem] overflow-hidden shadow-inner">
+                    <canvas id="game-canvas" width="350" height="400"></canvas>
+                    <div id="game-overlay" class="absolute inset-0 bg-white/95 flex items-center justify-center flex-col p-6 text-center">
+                        <div class="text-6xl mb-4 animate-bounce">🧺</div>
+                        <button onclick="startGame()" class="bg-deepRed text-white px-12 py-5 rounded-full font-bold text-2xl hover:bg-hotPink transition-all shadow-xl font-fredoka">Start Game</button>
+                    </div>
+                </div>
+                <div class="mt-6 flex flex-col items-center gap-4">
+                    <div class="bg-white px-8 py-3 rounded-2xl border-2 border-sweetPink text-3xl font-bold text-deepRed font-fredoka shadow-sm">
+                        Score: <span id="game-score">0</span> / 100
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. MATCH BOX MEMORY GAME -->
+        <section class="py-20 px-4">
+            <div class="max-w-2xl mx-auto glass-card p-8 rounded-[3rem] text-center">
+                <h2 class="text-4xl font-cursive text-deepRed mb-2">Match the Love Boxes 🎁</h2>
+                <p class="text-hotPink font-bold mb-6 italic">Deepan, find all the matching pairs!</p>
+                <div id="memory-grid" class="grid grid-cols-4 gap-4 max-w-md mx-auto">
+                    <!-- Cards will be injected here by JS -->
+                </div>
+                <button onclick="resetMemoryGame()" class="mt-8 bg-sweetPink text-deepRed px-6 py-2 rounded-full font-bold hover:bg-white transition-colors border-2 border-deepRed">Reset Game</button>
+            </div>
+        </section>
+
+        <!-- 5. VALENTINE'S WEEK DIARY -->
+        <section class="py-24 px-4 bg-white/30 backdrop-blur-sm">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-center font-cursive text-7xl text-deepRed mb-16">7 Days of Us 🧸</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="glass-card p-8 rounded-3xl transform hover:-rotate-1 transition-all">
+                        <span class="text-6xl block mb-4">🌹</span>
+                        <h3 class="text-2xl font-bold text-deepRed mb-2">Feb 7: Rose Day</h3>
+                        <p class="text-gray-700 font-medium italic">Deepan, like a rose, you brought color and fragrance into my life. Thank you for blooming by my side.</p>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl transform hover:rotate-1 transition-all">
+                        <span class="text-6xl block mb-4">💍</span>
+                        <h3 class="text-2xl font-bold text-deepRed mb-2">Feb 8: Propose Day</h3>
+                        <p class="text-gray-700 font-medium italic">I'd choose you in a hundred lifetimes, in a hundred worlds, in any version of reality. Be mine forever?</p>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl transform hover:-rotate-1 transition-all">
+                        <span class="text-6xl block mb-4">🍫</span>
+                        <h3 class="text-2xl font-bold text-deepRed mb-2">Feb 9: Chocolate Day</h3>
+                        <p class="text-gray-700 font-medium italic">Your love is the sweetest treat. Even the most expensive chocolates can't compete with your presence.</p>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl transform hover:rotate-1 transition-all">
+                        <span class="text-6xl block mb-4">🧸</span>
+                        <h3 class="text-2xl font-bold text-deepRed mb-2">Feb 10: Teddy Day</h3>
+                        <p class="text-gray-700 font-medium italic">Sending you a giant virtual teddy to hold when I'm not there. You're my favorite cuddle partner!</p>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl transform hover:-rotate-1 transition-all">
+                        <span class="text-6xl block mb-4">🤞</span>
+                        <h3 class="text-2xl font-bold text-deepRed mb-2">Feb 11: Promise Day</h3>
+                        <p class="text-gray-700 font-medium italic">I promise to never give up on us, to laugh at your jokes, and to hold your hand through every storm.</p>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl transform hover:rotate-1 transition-all">
+                        <span class="text-6xl block mb-4">🫂</span>
+                        <h3 class="text-2xl font-bold text-deepRed mb-2">Feb 12: Hug Day</h3>
+                        <p class="text-gray-700 font-medium italic">The safest place in the world is inside your arms. A thousand hugs for you today, Deepan!</p>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl lg:col-span-3 border-hotPink text-center">
+                        <span class="text-6xl block mb-4">💋</span>
+                        <h3 class="text-2xl font-bold text-deepRed mb-2">Feb 13: Kiss Day</h3>
+                        <p class="text-gray-700 font-medium italic">Sealing our love with a thousand virtual kisses until I can give you a real one.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. HIDDEN SECRET VAULT (DATE CHALLENGE) -->
+        <section class="py-24 px-4">
+            <div id="lock-container" class="max-w-xl mx-auto glass-card p-12 rounded-[4rem] text-center bg-white shadow-2xl">
+                <div class="text-8xl mb-8 animate-bounce">🗝️</div>
+                <h2 class="text-3xl font-fredoka text-deepRed mb-4">The Secret Surprise</h2>
+                <p class="text-hotPink mb-8 font-bold italic">Deepan, enter the date we met to unlock... <br><span class="text-xs text-sweetPink font-normal">(Hint: It's in the DD/MM/YYYY format)</span></p>
+                <input type="text" id="passCode" placeholder="??/??/????" class="w-full text-center border-4 border-sweetPink rounded-3xl py-5 text-3xl font-bold mb-8 text-deepRed focus:outline-none focus:ring-4 focus:ring-softPink transition-all">
+                <button onclick="unlock()" class="w-full bg-deepRed text-white py-6 rounded-3xl font-bold text-2xl hover:bg-hotPink shadow-xl font-fredoka">Unlock My Heart 🔓</button>
+            </div>
+
+            <div id="big-note" class="hidden max-w-4xl mx-auto glass-card p-12 rounded-[4rem] bg-white relative overflow-hidden shadow-2xl border-sweetPink">
+                <div class="absolute -top-10 -right-10 text-9xl opacity-10 rotate-12">🌹</div>
+                
+                <!-- Spotify Embed Surprise -->
+                <div id="music-surprise" class="mb-10 rounded-3xl overflow-hidden shadow-lg border-4 border-sweetPink">
+                    <iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/2Q9Hg6N6WgnPJRMpuTHKSG?utm_source=generator" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                </div>
+
+                <h2 class="font-cursive text-7xl text-deepRed mb-10 italic">To My Dearest Deepan...</h2>
+                <div class="text-gray-700 text-xl leading-relaxed space-y-8 font-medium">
+                    <p>Deepan, it has been a journey of pure magic ever since <span class="hidden-date">02/04/2023</span>. Thinking back to that day, I never knew how much my life was about to change for the better.</p>
+                    
+                    <p>You aren't just my partner; you are my anchor, my comedian, and my peace. Your presence turns an ordinary day into something worth celebrating. Thank you for being so patient with me, for your endless kindness, and for the way you make me feel like I’m the only person in the room.</p>
+                    
+                    <p>I wrote this whole page for you because I wanted to show you how much you mean to me. I wanted to create a little space where the theme is us—pink, red, and white, just like the colors of our love. This Valentine’s Week, my only wish is to see you smile and to remind you that I am yours, completely and forever.</p>
+                    
+                    <p>I love every little detail about you, and I can't wait to see what the future holds for us. Let's keep making memories that are even more beautiful than the ones we have now.</p>
+                    
+                    <div class="pt-10 border-t-2 border-softPink">
+                        <p class="text-6xl font-cursive text-deepRed">Happy Valentine's Day!</p>
+                        <p class="text-3xl mt-4 italic text-hotPink font-bold">I LOVE YOU SO MUCH! ❤️</p>
+                        <p class="text-sm mt-4 text-sweetPink">~ Forever Yours</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. THE PROPOSAL (RUNAWAY NO) -->
+        <section id="proposal-section" class="min-h-screen flex flex-col items-center justify-center py-20 px-4 text-center">
+            <h2 class="text-5xl md:text-8xl font-fredoka text-deepRed mb-20 leading-tight">Deepan, Will You Be My <br> <span class="italic text-hotPink">Valentine Forever?</span></h2>
+            
+            <div id="button-container" class="relative flex flex-col md:flex-row gap-12 items-center justify-center w-full max-w-2xl h-64">
+                <button onclick="celebrate()" class="bg-deepRed text-white px-20 py-8 rounded-full text-5xl font-bold shadow-[0_20px_50px_rgba(255,77,109,0.4)] hover:scale-110 active:scale-90 transition-all z-30 font-fredoka">YES! 🌹</button>
+                <button id="noBtn" class="bg-white border-4 border-sweetPink text-sweetPink px-12 py-4 rounded-full text-2xl font-bold transition-all duration-100 ease-out z-20">No</button>
+            </div>
+            
+            <div id="final-msg" class="hidden mt-20 scale-up-center">
+                <p class="text-6xl md:text-8xl font-cursive text-deepRed mb-8 animate-pulse-slow">I LOVE YOU, DEEPAN! 💖✨</p>
+                <div class="flex gap-4 justify-center text-5xl">
+                    <span>🧸</span><span>🌹</span><span>💖</span><span>🌹</span><span>🧸</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 1. ROSE RAIN BACKGROUND
+        const container = document.getElementById('rose-container');
+        const roseItems = ['🌹', '🌸', '💖', '🤍', '🌹', '❤️', '🧸'];
+        for (let i = 0; i < 75; i++) {
+            const div = document.createElement('div');
+            div.className = 'rose-bg';
+            div.innerText = roseItems[Math.floor(Math.random() * roseItems.length)];
+            div.style.left = Math.random() * 100 + 'vw';
+            div.style.fontSize = (Math.random() * 25 + 20) + 'px';
+            div.style.animationDuration = (Math.random() * 7 + 4) + 's';
+            div.style.animationDelay = Math.random() * 5 + 's';
+            container.appendChild(div);
+        }
+
+        // 2. COUNTDOWN
+        const target = new Date("February 14, 2026 00:00:00").getTime();
+        setInterval(() => {
+            const now = new Date().getTime();
+            const diff = target - now;
+            if (diff <= 0) { 
+                document.getElementById('countdown').innerText = "HAPPY VALENTINE'S DAY, DEEPAN!"; 
+                return; 
+            }
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff % 86400000) / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            document.getElementById('countdown').innerText = `${d}D : ${h}H : ${m}M : ${s}S UNTIL VALENTINE'S DAY`;
+        }, 1000);
+
+        // 3. FLOWER BLOOM
+        function bloomFlower() {
+            const box = document.getElementById('bloom-box');
+            if (box.children.length > 0) box.innerHTML = '';
+            for (let i = 0; i < 24; i++) {
+                const p = document.createElement('div');
+                p.className = 'petal shadow-sm';
+                const angle = i * 15;
+                const dist = 110;
+                const x = Math.cos(angle * Math.PI / 180) * dist;
+                const y = Math.sin(angle * Math.PI / 180) * dist;
+                setTimeout(() => {
+                    p.style.opacity = '1';
+                    p.style.transform = `translate(${x}px, ${y}px) rotate(${angle + 45}deg)`;
+                }, i * 40);
+                box.appendChild(p);
+            }
+            confetti({ particleCount: 100, spread: 60, origin: { y: 0.8 }, colors: ['#ff4d6d', '#ffb7c5'] });
+        }
+
+        // 4. LIMITED HEART CATCHER GAME
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        let gameScore = 0;
+        let basketX = 140;
+        let items = [];
+        let gameRunning = false;
+        const GOAL = 100;
+
+        function startGame() {
+            if (gameScore >= GOAL) return;
+            document.getElementById('game-overlay').style.display = 'none';
+            gameRunning = true;
+            items = [];
+            requestAnimationFrame(gameLoop);
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            basketX = e.clientX - rect.left - 35;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            basketX = e.touches[0].clientX - rect.left - 35;
+        }, {passive: false});
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.font = "60px serif";
+            ctx.fillText("🧺", basketX, 385);
+
+            if (Math.random() < 0.05) {
+                const types = ['❤️', '💖', '🌹', '🤍', '🌸'];
+                items.push({ 
+                    x: Math.random() * (canvas.width - 40), 
+                    y: -50, 
+                    speed: 2 + Math.random() * 3, 
+                    type: types[Math.floor(Math.random() * types.length)] 
+                });
+            }
+
+            items.forEach((item, i) => {
+                item.y += item.speed;
+                ctx.font = "40px serif";
+                ctx.fillText(item.type, item.x, item.y);
+
+                if (item.y > 340 && item.y < 390 && item.x > basketX - 10 && item.x < basketX + 50) {
+                    gameScore += 10;
+                    document.getElementById('game-score').innerText = gameScore;
+                    items.splice(i, 1);
+                    
+                    if (gameScore >= GOAL) {
+                        endGame();
+                    }
+                }
+
+                if (item.y > canvas.height) items.splice(i, 1);
+            });
+
+            if (gameRunning) requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            confetti({ particleCount: 200, spread: 100 });
+            document.getElementById('game-overlay').innerHTML = `
+                <div class="text-sweetPink text-4xl mb-2 font-cursive">You Won!</div>
+                <div class="text-deepRed text-xl font-bold mb-4">Deepan, you caught all my love! ❤️</div>
+                <div class="text-9xl mb-4">🧸</div>
+            `;
+            document.getElementById('game-overlay').style.display = 'flex';
+        }
+
+        // 5. MATCH BOX MEMORY GAME LOGIC
+        const icons = ['🧸', '🌹', '💖', '💍', '💌', '🍫', '🫂', '💋'];
+        let memoryCards = [...icons, ...icons];
+        let flippedCards = [];
+        let matchedCount = 0;
+
+        function resetMemoryGame() {
+            const grid = document.getElementById('memory-grid');
+            grid.innerHTML = '';
+            flippedCards = [];
+            matchedCount = 0;
+            memoryCards.sort(() => Math.random() - 0.5);
+            
+            memoryCards.forEach((icon, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.dataset.icon = icon;
+                card.dataset.index = index;
+                card.innerHTML = `
+                    <div class="memory-card-inner">
+                        <div class="memory-card-front text-2xl">?</div>
+                        <div class="memory-card-back text-4xl">${icon}</div>
+                    </div>
+                `;
+                card.addEventListener('click', () => flipCard(card));
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard(card) {
+            if (flippedCards.length < 2 && !card.classList.contains('flipped')) {
+                card.classList.add('flipped');
+                flippedCards.push(card);
+
+                if (flippedCards.length === 2) {
+                    setTimeout(checkMatch, 800);
+                }
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            if (card1.dataset.icon === card2.dataset.icon) {
+                matchedCount++;
+                if (matchedCount === icons.length) {
+                    confetti({ particleCount: 150, spread: 70 });
+                }
+            } else {
+                card1.classList.remove('flipped');
+                card2.classList.remove('flipped');
+            }
+            flippedCards = [];
+        }
+
+        // Initialize Memory Game
+        resetMemoryGame();
+
+        // 6. UNLOCK LETTER
+        function unlock() {
+            const val = document.getElementById('passCode').value;
+            if (val.trim() === '02/04/2023' || val.trim() === '2/4/2023') {
+                document.getElementById('lock-container').style.display = 'none';
+                document.getElementById('big-note').classList.remove('hidden');
+                confetti({ particleCount: 300, spread: 100 });
+                document.getElementById('big-note').scrollIntoView({ behavior: 'smooth' });
+            } else {
+                alert("Incorrect date! Try again, Deepan. ❤️ Hint: Think of 2023.");
+            }
+        }
+
+        // 7. RUNAWAY NO BUTTON
+        const noBtn = document.getElementById('noBtn');
+        const moveNo = () => {
+            const padding = 120;
+            const x = Math.random() * (window.innerWidth - padding * 2) + padding;
+            const y = Math.random() * (window.innerHeight - padding * 2) + padding;
+            
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = x + 'px';
+            noBtn.style.top = y + 'px';
+            noBtn.style.zIndex = '100';
+            noBtn.style.transform = `rotate(${Math.random() * 20 - 10}deg)`;
+        };
+
+        noBtn.addEventListener('mouseenter', moveNo);
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            moveNo();
+        });
+
+        // 8. CELEBRATION
+        function celebrate() {
+            noBtn.style.display = 'none';
+            document.getElementById('final-msg').classList.remove('hidden');
+            document.getElementById('button-container').style.display = 'none';
+            confetti({ particleCount: 800, spread: 150 });
+            document.getElementById('final-msg').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
